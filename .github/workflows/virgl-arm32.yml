@@ -1,0 +1,22 @@
+name: Experimental VirGL ARM32
+on:
+  push:
+    branches: [virgl-v0.3]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: termux/termux-packages
+      - name: Build ARM32 VirGL using Termux build system
+        run: |
+          ./scripts/run-docker.sh ./build-package.sh -a arm virglrenderer-android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-virgl-arm32
+          path: output/*.deb
+          if-no-files-found: error
