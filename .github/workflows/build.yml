@@ -1,7 +1,7 @@
-name: Build v0.5 diagnostic APK
+name: Build v0.6 diagnostic APK
 on:
   push:
-    branches: [v0.5-virgl]
+    branches: [v0.6-virgl]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,10 @@ jobs:
           for p in packages/*.deb; do dpkg-deb -x "$p" extracted; done
           ROOT=extracted/data/data/com.termux/files/usr
           cp "$ROOT"/opt/virglrenderer-android/lib/*.so app/src/main/jniLibs/armeabi-v7a/
+          SERVER=$(find extracted -type f -name virgl_test_server_android -print -quit)
+          test -n "$SERVER"
+          file "$SERVER"
+          cp "$SERVER" app/src/main/jniLibs/armeabi-v7a/libvtestexec.so
           cp "$ROOT"/share/doc/virglrenderer-android/COPYING* app/src/main/assets/licenses/
           cp "$ROOT"/share/doc/angle-android/copyright app/src/main/assets/licenses/ANGLE-copyright
       - uses: actions/setup-java@v4
@@ -48,8 +52,8 @@ jobs:
           fi
           "$NDK/bin/armv7a-linux-androideabi24-clang" -shared -fPIC -Wall -I"$(dirname "$HEADER")" app/src/main/cpp/probe.c -ldl -o app/src/main/jniLibs/armeabi-v7a/libvirglprobe.so
       - run: gradle :app:assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Mali-GPU-Bridge-v0.5-probe.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Mali-GPU-Bridge-v0.6-probe.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Mali-GPU-Bridge-v0.5-probe
-          path: Mali-GPU-Bridge-v0.5-probe.apk
+          name: Mali-GPU-Bridge-v0.6-probe
+          path: Mali-GPU-Bridge-v0.6-probe.apk
