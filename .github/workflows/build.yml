@@ -1,7 +1,7 @@
-name: Build v0.4 diagnostic APK
+name: Build v0.5 diagnostic APK
 on:
   push:
-    branches: [v0.4-virgl]
+    branches: [v0.5-virgl]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,10 +33,14 @@ jobs:
           gradle-version: '8.7'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0 ndk;27.2.12479018'
+      - run: |
+          ROOT=extracted/data/data/com.termux/files/usr
+          NDK="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64"
+          "$NDK/bin/armv7a-linux-androideabi24-clang" -shared -fPIC -Wall -I"$ROOT/opt/virglrenderer-android/include/virgl" app/src/main/cpp/probe.c -ldl -o app/src/main/jniLibs/armeabi-v7a/libvirglprobe.so
       - run: gradle :app:assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Mali-GPU-Bridge-v0.4-probe.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Mali-GPU-Bridge-v0.5-probe.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Mali-GPU-Bridge-v0.4-probe
-          path: Mali-GPU-Bridge-v0.4-probe.apk
+          name: Mali-GPU-Bridge-v0.5-probe
+          path: Mali-GPU-Bridge-v0.5-probe.apk
