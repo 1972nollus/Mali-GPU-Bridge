@@ -1,15 +1,29 @@
-name: Build Android APK
+name: Build v0.4 diagnostic APK
 on:
   push:
-    branches: [main]
+    branches: [v0.4-virgl]
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: experimental-virgl-arm32
+          run-id: 46206967298
+          github-token: ${{ github.token }}
+          path: packages
+      - run: |
+          mkdir -p extracted app/src/main/jniLibs/armeabi-v7a app/src/main/assets/licenses
+          for p in packages/*.deb; do dpkg-deb -x "$p" extracted; done
+          ROOT=extracted/data/data/com.termux/files/usr
+          cp "$ROOT"/opt/virglrenderer-android/lib/*.so app/src/main/jniLibs/armeabi-v7a/
+          cp "$ROOT"/share/doc/virglrenderer-android/COPYING* app/src/main/assets/licenses/
+          cp "$ROOT"/share/doc/angle-android/copyright app/src/main/assets/licenses/ANGLE-copyright
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,11 +32,9 @@ jobs:
         with:
           gradle-version: '8.7'
       - uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
       - run: gradle :app:assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Mali-GPU-Bridge-v0.2.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Mali-GPU-Bridge-v0.4-probe.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Mali-GPU-Bridge-v0.2
-          path: Mali-GPU-Bridge-v0.2.apk
+          name: Mali-GPU-Bridge-v0.4-probe
+          path: Mali-GPU-Bridge-v0.4-probe.apk
