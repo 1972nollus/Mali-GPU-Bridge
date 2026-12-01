@@ -1,7 +1,5 @@
 name: ARM32 VirGL build probe
 on:
-  push:
-    branches: [v0.4-virgl]
   workflow_dispatch:
 permissions:
   contents: read
