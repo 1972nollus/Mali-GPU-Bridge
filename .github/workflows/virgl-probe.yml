@@ -1,0 +1,45 @@
+name: ARM32 VirGL build probe
+on:
+  push:
+    branches: [v0.4-virgl]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y meson ninja-build python3-yaml pkg-config
+      - run: |
+          sdkmanager 'ndk;27.2.12479018'
+          NDK="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64"
+          PREFIX="$PWD/native-out"
+          mkdir -p "$PREFIX"
+          cat > android-arm.ini <<EOF
+          [binaries]
+          c = '$NDK/bin/armv7a-linux-androideabi23-clang'
+          cpp = '$NDK/bin/armv7a-linux-androideabi23-clang++'
+          ar = '$NDK/bin/llvm-ar'
+          strip = '$NDK/bin/llvm-strip'
+          pkg-config = 'pkg-config'
+          [host_machine]
+          system = 'android'
+          cpu_family = 'arm'
+          cpu = 'armv7'
+          endian = 'little'
+          [properties]
+          needs_exe_wrapper = true
+          pkg_config_libdir = '$PREFIX/lib/pkgconfig'
+          EOF
+          git clone --depth 1 --branch 1.5.10 https://github.com/anholt/libepoxy.git
+          meson setup epoxy-build libepoxy --cross-file android-arm.ini --prefix "$PREFIX" --libdir lib -Degl=yes -Dglx=no -Dx11=false -Dtests=false
+          ninja -C epoxy-build install
+          git clone --depth 1 --branch virglrenderer-1.3.0 https://gitlab.freedesktop.org/virgl/virglrenderer.git
+          meson setup virgl-build virglrenderer --cross-file android-arm.ini --prefix "$PREFIX" --libdir lib -Dplatforms=egl -Dvenus=false
+          ninja -C virgl-build install
+          find "$PREFIX" -type f -exec file {} \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: virgl-arm32-native-probe
+          path: native-out/
