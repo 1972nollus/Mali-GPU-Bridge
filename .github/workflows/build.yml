@@ -37,7 +37,13 @@ jobs:
       - run: |
           ROOT=extracted/data/data/com.termux/files/usr
           NDK="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64"
-          "$NDK/bin/armv7a-linux-androideabi24-clang" -shared -fPIC -Wall -I"$ROOT/opt/virglrenderer-android/include/virgl" app/src/main/cpp/probe.c -ldl -o app/src/main/jniLibs/armeabi-v7a/libvirglprobe.so
+          HEADER=$(find extracted -name virglrenderer.h -print -quit)
+          if [ -z "$HEADER" ]; then
+            git clone --depth 1 --branch virglrenderer-1.3.0 https://gitlab.freedesktop.org/virgl/virglrenderer.git virgl-source
+            HEADER=$(find virgl-source -name virglrenderer.h -print -quit)
+          fi
+          test -n "$HEADER"
+          "$NDK/bin/armv7a-linux-androideabi24-clang" -shared -fPIC -Wall -I"$(dirname "$HEADER")" app/src/main/cpp/probe.c -ldl -o app/src/main/jniLibs/armeabi-v7a/libvirglprobe.so
       - run: gradle :app:assembleDebug --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk Mali-GPU-Bridge-v0.5-probe.apk
       - uses: actions/upload-artifact@v4
